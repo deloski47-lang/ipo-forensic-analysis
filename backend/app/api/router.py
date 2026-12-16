@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.api.routes.signal_import import router as import_router
 from app.api.routes.cases import router as cases_router
 from app.api.routes.health import router as health_router
 from app.api.routes.readiness import router as readiness_router
@@ -22,3 +23,4 @@ api_router.include_router(facts_router, tags=["facts"])
 api_router.include_router(analysis_router, tags=["analysis runs"])
 api_router.include_router(reports_router, tags=["reports"])
 api_router.include_router(backups_router, tags=["local data backup and restore"])
+api_router.include_router(import_router, tags=["listing signal import"])

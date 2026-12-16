@@ -70,3 +70,19 @@ Open http://127.0.0.1:5173. The screen should show whether the local API is reac
 ### Important current limitation
 
 The current build supports local research cases, evidence registration and review, evidence-backed manual Mainboard identity confirmation, manual facts and listing-signal observations, gross-return scenarios, partial immutable analysis runs, immutable HTML/DOCX reports, and local backup/restore. Automated source connectors and the complete financial formula/cross-signal engine are not yet implemented.
+
+## V2 listing signal import (FR-040)
+
+Start the backend and open http://127.0.0.1:8000/docs under **listing signal import**.
+Download the template via GET /api/v1/observations/template.csv. Use one case evidence item per CSV.
+Example with fictional data:
+
+```csv
+signal,value,observed_at,published_at,retrieved_at,publisher
+GMP,-5,2025-01-01T14:00:00+05:30,,2025-01-01T14:05:00+05:30,Example
+```
+
+GMP is unofficial INR per share. QIB, NII and RETAIL use nonnegative multiples without an x suffix.
+Only published_at can be blank. Supply timestamps with offsets. Use POST /api/v1/cases/{case_id}/observations/import with case_id, evidence_id and the file (UTF-8, 500 rows, 1 MiB maximum).
+The entire upload rolls back on errors or duplicates against the same evidence. Review the imported candidates in the case.
+The CSV hash and line are retained, so keep the original file. This offline path supports repeated snapshots while live provider approval remains pending. No live retrieval or return forecast is included.
