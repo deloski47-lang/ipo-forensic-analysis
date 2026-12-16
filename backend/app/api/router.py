@@ -1,3 +1,4 @@
+from app.api.routes.acquisition import router as acquisition_router
 from fastapi import APIRouter
 
 from app.api.routes.signal_import import router as import_router
@@ -24,3 +25,4 @@ api_router.include_router(analysis_router, tags=["analysis runs"])
 api_router.include_router(reports_router, tags=["reports"])
 api_router.include_router(backups_router, tags=["local data backup and restore"])
 api_router.include_router(import_router, tags=["listing signal import"])
+api_router.include_router(acquisition_router, tags=["source acquisition"])

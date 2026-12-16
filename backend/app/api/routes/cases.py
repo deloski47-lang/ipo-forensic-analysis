@@ -1,3 +1,4 @@
+from app.api.routes.acquisition import automatic
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
@@ -104,6 +105,7 @@ def create_case(payload: CreateCaseRequest, db: Session = Depends(get_db)) -> Ca
     )
     db.add(case)
     db.commit()
+    automatic(db, case)
     db.refresh(case)
     return as_detail(case, db)
 
@@ -174,5 +176,6 @@ def confirm_identity(case_id: str, payload: ConfirmIdentityRequest, db: Session 
     db.add(issuer)
     db.add(issue)
     db.commit()
+    automatic(db, case)
     db.refresh(case)
     return as_detail(case, db)

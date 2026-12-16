@@ -130,10 +130,12 @@ def create_report(case_id: str, payload: CreateReportRequest, db: Session = Depe
     ]
     warnings = [
         "This report is based on a partial analysis run.",
-        "No external source connector is enabled; source data must be supplied and reviewed manually.",
+        "Provider coverage is limited. Verify each source and supplement missing data manually.",
         "Net return is unknown because brokerage, taxes, slippage and other costs are not modelled.",
         "Scenario prices are assumptions, not forecasts or guaranteed outcomes.",
     ]
+    for state in json.loads(run.readiness_json).get("sourceCoverage", []):
+        warnings.append(f"{state['signalCategory']} ({state['sourceName']}): {state['latestCategoryStatus']}")
     generated = now_iso()
     snapshot = {
         "reportId": str(uuid4()), "caseId": case.id, "analysisRunId": run.id, "generatedAt": generated,

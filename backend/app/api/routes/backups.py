@@ -30,6 +30,7 @@ SUPPORTED_REVISIONS = {
     "0001_research_cases", "0002_evidence_items", "0003_identity", "0004_market_observations",
     "0005_scenarios", "0006_fact_records", "0007_analysis_runs", "0008_reports",
     "0009_restore_validations",
+    "0010_acquisition",
 }
 
 

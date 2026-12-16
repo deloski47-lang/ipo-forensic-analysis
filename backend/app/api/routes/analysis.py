@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.routes.acquisition import coverage
 from app.db import get_db
 from app.models import (
     AnalysisResult as ResultModel, AnalysisRun as RunModel, EvidenceItem, FactRecord,
@@ -171,13 +172,13 @@ def create_analysis_run(
             {"code": "FORMULA_REGISTRY_PARTIAL", "severity": "blocking", "message": "Only RISK-03 gross scenario arithmetic is enabled; the full IPO formula register is not enabled.", "affectedIndicatorCodes": ["RISK-03"], "affectedSignalCategories": [], "evidenceIds": [], "nextAction": "Complete and validate the P0 formula register."}
         ],
         "warnings": [
-            {"code": "SOURCE_CONNECTORS_NOT_ENABLED", "severity": "warning", "message": "No external source connectors are enabled.", "affectedIndicatorCodes": [], "affectedSignalCategories": [], "evidenceIds": [], "nextAction": "Use source-linked manual evidence."}
+            {"code": "SOURCE_COVERAGE_LIMITED", "severity": "warning", "message": "Provider coverage is limited.", "affectedIndicatorCodes": [], "affectedSignalCategories": [], "evidenceIds": [], "nextAction": "Use source-linked manual evidence."}
         ],
         "readyFormulaCodes": ["RISK-03"],
         "skippedFormulaCodes": [],
         "eligibleFindingRuleCodes": ["DATA-01"],
         "skippedFindingRuleCodes": [],
-        "sourceCoverage": [],
+        "sourceCoverage": coverage(db, case, cutoff),
     }
     run = RunModel(
         id=str(uuid4()), case_id=case.id, run_status="partial",
@@ -213,7 +214,7 @@ def create_analysis_run(
         finding_type="coverage_gap", severity="high" if not accepted_facts else "medium", status="unresolved",
         title="Full IPO analysis is not yet available",
         explanation=f"This partial run calculated {len(scenarios)} user-defined gross scenario return(s). It did not calculate issuer financial, valuation, demand, GMP-trend or cross-signal conclusions. Accepted facts: {len(accepted_facts)}; accepted observations: {len(accepted_observations)}.",
-        limitation_note="No external source connector is enabled. Missing information is not treated as zero, and this finding is not an investment recommendation.",
+        limitation_note="Provider coverage is limited. Missing information is not treated as zero, and this finding is not an investment recommendation.",
         related_indicator_codes_json=json.dumps(["RISK-03", "DATA-01"]),
         input_fact_ids_json=json.dumps([item.id for item in accepted_facts]),
         input_observation_ids_json=json.dumps([item.id for item in accepted_observations]),

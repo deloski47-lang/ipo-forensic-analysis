@@ -1,3 +1,4 @@
+from app.api.routes.acquisition import coverage
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -75,9 +76,9 @@ def get_analysis_readiness(
         next_action="Complete and test the formula registry before running financial analysis.",
     ))
     warnings.append(ReadinessIssue(
-        code="SOURCE_CONNECTORS_NOT_ENABLED",
+        code="SOURCE_COVERAGE_LIMITED",
         severity="warning",
-        message="No external source connectors are enabled. Source data must be supplied manually and cited.",
+        message="Live coverage is limited. Review source status and supply missing evidence manually.",
         next_action="Use manual evidence intake; do not interpret missing source data as zero.",
     ))
     status = "blocked" if blockers else ("qualified" if warnings else "ready")
@@ -92,5 +93,5 @@ def get_analysis_readiness(
         skipped_formula_codes=[],
         eligible_finding_rule_codes=[],
         skipped_finding_rule_codes=[],
-        source_coverage=[],
+        source_coverage=coverage(db, case, cutoff),
     )
