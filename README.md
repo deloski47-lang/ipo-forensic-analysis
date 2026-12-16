@@ -112,3 +112,16 @@ Xflot and the additional sources are enabled by default. The app queries IPOS Ma
 To run offline, set both `IPOFA_XFLOT_PREVIEW` and `IPOFA_ADDITIONAL_SOURCES` to `0` before launch.
 
 Review the imported observations and separate provider results under acquisition/latest and analysis/readiness. The feeds can overlap upstream and may refer to different times or definitions. Provider values stay separate, and no value is automatically accepted. GMP Today is a limited unofficial sample. IPOS Markets can supply publisher-reported category multiples with an unpublished denominator, which is marked as unchecked. Its overall subscription and lower bounds never stand in for a category multiple. Existing frontend evidence and observations views show saved records. Use the API docs for detailed source states.
+
+## V2 Step 1.3 — listing signal quality
+
+Open the local API docs and use GET /api/v1/cases/{case_id}/observations/quality.
+Pass informationCutoffAt with an ISO timestamp and UTC offset for the application-deadline
+or listing-morning view. Omitting it uses the current time. The API checks timestamps,
+review status, units, and same-time disagreements. A true zero is retained. Only records
+already saved by the cutoff are considered. Connector subscription multiples require a
+checked category denominator. Use INR/share and INR for manual GMP observations and
+multiple for subscription. Provider timestamps kept only as metadata remain unverified.
+Initial freshness limits are 24 hours for GMP and 48 hours for category subscription,
+relative to the requested cutoff. These are conservative defaults and are not backtested.
+Analysis snapshots retain the quality decisions alongside the raw evidence.

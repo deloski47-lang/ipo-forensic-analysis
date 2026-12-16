@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.acquisition.quality import SIGNALS, assess
 from app.api.routes.acquisition import coverage
 from app.db import get_db
 from app.models import (
@@ -112,6 +113,8 @@ def create_analysis_run(
 
     facts = [item for item in db.scalars(select(FactRecord).where(FactRecord.case_id == case.id)) if parse_time(item.recorded_at) <= cutoff]
     observations = [item for item in db.scalars(select(MarketObservation).where(MarketObservation.case_id == case.id)) if parse_time(item.recorded_at) <= cutoff]
+    signal_quality = assess(observations, cutoff)
+    eligible_signal_ids = {row["observationId"] for row in signal_quality["observations"] if row["eligible"]}
     evidence = [item for item in db.scalars(select(EvidenceItem).where(EvidenceItem.case_id == case.id)) if parse_time(item.captured_at) <= cutoff]
     scenarios = sorted([item for item in db.scalars(select(ScenarioDefinition).where(ScenarioDefinition.case_id == case.id)) if parse_time(item.created_at) <= cutoff], key=lambda item: (item.created_at, item.id))
     if not scenarios:
@@ -157,6 +160,7 @@ def create_analysis_run(
             "exitPrice": item.exit_price, "quantity": item.quantity, "assumptionNote": item.assumption_note,
             "createdAt": item.created_at,
         } for item in scenarios],
+        "listingSignalQuality": signal_quality,
         "enabledFormulaCodes": ["RISK-03"],
         "disabledFormulaScope": "All non-scenario IPO analysis formulas remain disabled until the P0 formula register is approved.",
     }
@@ -208,7 +212,7 @@ def create_analysis_run(
             reason="This is a hypothetical scenario, not a realized listing return or a forecast. Costs and taxes are excluded.",
         ))
     accepted_facts = [item for item in facts if item.review_status == "accepted"]
-    accepted_observations = [item for item in observations if item.review_status == "accepted"]
+    accepted_observations = [item for item in observations if item.review_status == "accepted" and (item.signal_category not in SIGNALS or item.id in eligible_signal_ids)]
     db.add(FindingModel(
         id=str(uuid4()), analysis_run_id=run.id, rule_code="DATA-01", rule_version="data-coverage-v1",
         finding_type="coverage_gap", severity="high" if not accepted_facts else "medium", status="unresolved",

@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -129,3 +129,20 @@ def review_observation(
     db.commit()
     db.refresh(item)
     return serialize(item)
+
+
+@router.get("/cases/{case_id}/observations/quality")
+def observation_quality(
+    case_id: str,
+    information_cutoff_at: datetime | None = Query(None, alias="informationCutoffAt"),
+    db: Session = Depends(get_db),
+):
+    from app.acquisition.quality import assess
+
+    case = get_case(db, case_id)
+    now = datetime.now(timezone.utc)
+    cutoff = information_cutoff_at or now
+    if cutoff.tzinfo is None or cutoff > now:
+        raise HTTPException(422, "Use a current or past timestamp with a timezone.")
+    rows = list(db.scalars(select(MarketObservation).where(MarketObservation.case_id == case.id)))
+    return assess(rows, cutoff)
