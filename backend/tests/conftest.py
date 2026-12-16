@@ -10,6 +10,8 @@ from app.main import app
 
 @pytest.fixture
 def local_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    monkeypatch.setenv("IPOFA_XFLOT_PREVIEW", "0")
+    monkeypatch.setenv("IPOFA_ADDITIONAL_SOURCES", "0")
     data_dir = tmp_path / "ipo-data"
     monkeypatch.setenv("IPOFA_DATA_DIR", str(data_dir))
     _engine_for_path.cache_clear()

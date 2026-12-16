@@ -87,7 +87,7 @@ Only published_at can be blank. Supply timestamps with offsets. Use POST /api/v1
 The entire upload rolls back on errors or duplicates against the same evidence. Review the imported candidates in the case.
 The CSV hash and line are retained, so keep the original file. This offline path supports repeated snapshots while live provider approval remains pending. No live retrieval or return forecast is included.
 
-## V2 Step 1.2 — optional Xflot research preview
+## V2 Step 1.2 — Xflot research preview
 
 In PowerShell on the v2/listing-data branch, set the environment variable in the same shell before startup:
 
@@ -96,7 +96,7 @@ $env:IPOFA_XFLOT_PREVIEW = "1"
 .\scripts\start-dev.ps1
 ```
 
-Set it to "0" and restart to disable network calls. Back up existing data before first startup (migration 0010).
+Set it to "0" and restart to disable Xflot. See Step 1.2B for the additional feeds. Back up existing data before first startup (migration 0010).
 Creating a case checks the [Xflot](https://www.xflot.com) mainboard directory. Only unique normalized names match.
 Review the evidence, confirm the issue in the existing workflow and refresh the case after about 70 seconds.
 The server tries the detail endpoint after confirmation and schedules one in-process retry on cooldown while running.
@@ -105,3 +105,10 @@ Use http://127.0.0.1:8000/docs under source acquisition for POST /api/v1/cases/{
 History records one attempt per requested supported category per real request. Cache hits do not count as requests.
 Source conflicts remain evidence only. Clean confirmed matches can add candidate unofficial GMP or category multiples. Raw provider dates remain metadata because their time precision is unverified.
 Never infer zero demand from absent rows. No automated financials, valuation, news or price predictions. No new frontend controls.
+
+## V2 Step 1.2B — additional providers
+
+Xflot and the additional sources are enabled by default. The app queries IPOS Markets and GMP Today after you confirm a mainboard issue. Existing confirmed cases can use `POST /api/v1/cases/{case_id}/acquisition/run` in the API docs with an empty JSON object.
+To run offline, set both `IPOFA_XFLOT_PREVIEW` and `IPOFA_ADDITIONAL_SOURCES` to `0` before launch.
+
+Review the imported observations and separate provider results under acquisition/latest and analysis/readiness. The feeds can overlap upstream and may refer to different times or definitions. Provider values stay separate, and no value is automatically accepted. GMP Today is a limited unofficial sample. IPOS Markets can supply publisher-reported category multiples with an unpublished denominator, which is marked as unchecked. Its overall subscription and lower bounds never stand in for a category multiple. Existing frontend evidence and observations views show saved records. Use the API docs for detailed source states.

@@ -49,7 +49,7 @@ def create(client, name="Acme"):
 
 
 def test_offline(local_data_dir, monkeypatch):
-    monkeypatch.delenv("IPOFA_XFLOT_PREVIEW", raising=False)
+    monkeypatch.setenv("IPOFA_XFLOT_PREVIEW", "0")
     with TestClient(app) as client:
         path = create(client) + "/acquisition"
         response = client.post(path + "/run", json={}).json()
@@ -156,3 +156,79 @@ def test_sources(local_data_dir, monkeypatch, mode):
         }.get(mode, "unavailable")
         assert not client.get(path + "/observations").json()["items"]
         assert client.get(path + "/evidence").json()["total"] == int(mode == "conflict")
+
+
+def test_enabled_additional_feeds_keep_provenance_and_reject_partial_book(
+    local_data_dir, monkeypatch
+):
+    from app.acquisition import additional
+
+    monkeypatch.setenv("IPOFA_ADDITIONAL_SOURCES", "1")
+    manifest = {
+        "name": "Acme Limited",
+        "board": "mainboard",
+        "slug": "acme",
+        "symbol": "ACME",
+    }
+    detail = dict(
+        manifest,
+        basis="lower_bound",
+        lower_bound_times=97,
+        categories={
+            "QIB": {"times": 2.5, "bid": 25, "offered": 10},
+            "NII": {"times": 3, "bid": 30, "offered": 10},
+            "RII": {"times": 0, "bid": 0, "offered": 10},
+            "EMP": {"times": 20, "bid": 200, "offered": 10},
+        },
+    )
+    gmp = {
+        "attribution": "Example publisher",
+        "license": "CC-BY-4.0",
+        "sample": True,
+        "ipos": [{"name": "Acme Limited", "type": "Mainboard", "gmp_median": -5}],
+    }
+
+    def download(url):
+        return json.dumps(
+            {
+                additional.SUBSCRIPTION: {"issues": [manifest]},
+                additional.SUBSCRIPTION + "?symbol=ACME": detail,
+                additional.GMP: gmp,
+            }[url]
+        )
+
+    monkeypatch.setattr(xflot, "download", download)
+    with TestClient(app) as client:
+        path = create(client)
+        confirm(client, path, "Acme")
+        rows = client.get(path + "/observations").json()["items"]
+        assert {row["indicatorCode"]: row["valueNumeric"] for row in rows} == {
+            "DEM-01": "2.5",
+            "DEM-02": "3",
+            "DEM-03": "0",
+            "GMP-01": "-5",
+        }
+        assert all(row["reviewStatus"] == "candidate" for row in rows)
+        assert len({row["evidenceId"] for row in rows}) == 2
+        assert (
+            client.get(path + "/acquisition/latest").json()["overallStatus"]
+            == "partial"
+        )
+        pending = client.get(path + "/analysis/readiness").json()["sourceCoverage"]
+        assert len([s for s in pending if s["signalCategory"] == "gmp"]) == 2
+        assert not client.post(path + "/acquisition/run", json={}).json()["attempts"]
+        assert client.get(path + "/observations").json()["total"] == 4
+
+    detail["subscription_pending"] = True
+    monkeypatch.setattr(
+        additional,
+        "fetch",
+        lambda db, url, force, start: (
+            {"issues": [manifest]} if url == additional.SUBSCRIPTION else detail,
+            0,
+        ),
+    )
+    result = additional.lookup(
+        None, additional.SUBSCRIPTION, ["Acme"], False, lambda _: None
+    )
+    assert result[0]["subs"] == []

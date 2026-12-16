@@ -15,7 +15,7 @@ LIMIT = 2_000_000
 
 
 def enabled():
-    return os.getenv("IPOFA_XFLOT_PREVIEW") == "1"
+    return os.getenv("IPOFA_XFLOT_PREVIEW", "1") == "1"
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -24,7 +24,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def download(url):
-    request = Request(url, headers={"Accept": "application/json"})
+    request = Request(url, headers={"Accept": "application/json", "User-Agent": "IPOForensicAnalysis/2.0"})
     with build_opener(NoRedirect).open(request, timeout=8) as response:
         data = response.read(LIMIT + 1)
         if (
