@@ -32,7 +32,7 @@ A local-first, evidence-driven research tool for analysing **Indian Mainboard IP
 | 1.3 Data quality | Enforce decision cutoffs, units, freshness, review and denominator checks. Keep gap reasons and provenance with the analysis. Preserve snapshots as records are added. | Core checks implemented. Live timestamp and denominator coverage remain limited. |
 | 2 Listing-day indicators | Calculate GMP level, trajectory, range and percentage using the price reference known at the cutoff. Keep category demand and trajectory separate. Add verified peer pricing, offer/float and market context as usable data becomes available. | GMP and demand core implemented. Context signals remain open. |
 | 3 Cross-signal analysis | Compare aligned trends and show agreement, divergence, flat or unavailable with links to the evidence. Extend the reviewed rule set to valuation, offer structure/tradable supply and material market/company events when usable. Prove both decision views on one real IPO. | Directional core implemented. Groww archived replay passes. Broader context rules remain open. |
-| 4 Pugh matrix | Choose a recorded comparison baseline from comparable observations at the same decision stage. Use better/similar/worse/unavailable with traceable inputs, configurable weights if justified, coverage and sensitivity. Make missing criteria visible and avoid double-counting. | Pending |
+| 4 Pugh matrix | Choose a recorded comparison baseline from comparable observations at the same decision stage. Use better/similar/worse/unavailable with traceable inputs, configurable weights if justified, coverage and sensitivity. Make missing criteria visible and avoid double-counting. | API implemented. Empirical weights and historical validation remain open. |
 | 5 Historical validation | Collect dated mainboard IPO samples, legally sourced opening and executable exit references, and data-availability timestamps. Compare against a timestamp-matched GMP-only baseline using chronological tests, report errors, downside misses, sample counts and coverage. Check leakage and thin cohorts. | Pending |
 | 6 Optional ML | Start with simple regularized baselines for listing return or deviation from GMP. Compare held-out performance for low-GMP surprises and overhyped offerings. Publish uncertainty and abstain when coverage is poor. Ship a model only if it improves on the baseline out of sample. | Pending |
 | 7 Allotment and expected return | Estimate allotment only from appropriate category rules and valid-application/allocation evidence. Show conditional return, downside and fees separately. Combine into expected per-application value only when inputs are defensible. | Pending |
@@ -59,7 +59,7 @@ Sources: [NSE issue information](https://www.nseindia.in/market-data/issue-infor
 - **Divergence and freshness.** Treat an aligned-window conflict as an explanation or caution. Use freshness, provenance and coverage as gates. No extra bonus for a finding already derived from scored signals.
 - **Comparable cohort.** Choose mainboard IPOs using a predeclared size/sector and market regime where available, and matching decision stage. No baseline learned from Groww alone, no mixing the two cutoffs, and no substitution of missing inputs with zero. Keep unverified valuation, float, event and market inputs unavailable until admissible.
 
-**Acceptance result.** The archived workflow passed and the report exposed the expected missing data. Automatic production coverage and predictive validation remain open. Step 4 has not been implemented.
+**Acceptance result.** The archived workflow passed and the report exposed the expected missing data. Automatic production coverage and predictive validation remain open. This replay preceded Step 4 and does not establish a comparison baseline.
 
 ## Start here
 
@@ -192,3 +192,34 @@ A comparison requires at least half the longer observation window to overlap, wi
 corresponding endpoint within one hour. These provisional thresholds have not been backtested.
 Findings preserve input evidence and report aligned, divergent, neutral or unavailable.
 They describe observed movement and do not contribute an automatic adjustment to GMP.
+
+## V2 Step 4 — evidence-gated Pugh matrix
+
+In the local API docs, use **POST /api/v1/pugh-comparisons** with `candidateRunId`,
+an earlier `baselineRunId`, `stage` (`application` or `listing_morning`),
+`candidateStage` and `baselineStage` (each has `decisionDeadlineAt` with an offset and
+the saved run’s linked, reviewed `evidenceId`), and `cohortRationale`. Choose a different
+mainboard issuer in a comparable sector/size/regime. The app records that rationale and
+checks both cutoff dates and times relative to their cited deadlines. It does not
+infer the applicable broker deadline or select a peer automatically. The two lead
+times must be within an hour. Use the listing-time decision deadline for listing morning.
+
+The weighted criteria are GMP-implied premium (similarity band ±1 percentage point)
+and QIB subscription (±0.5× with matching definitions). The weights default to 1 each
+and optional `weights` takes integer `gmp` and `qib` values from 1–10. Unscored NII,
+retail, and agreement/divergence context stays visible. The bands and ±25% sensitivity
+range are design defaults and have not been backtested. Higher readings improve the
+rating against the chosen peer; they do not imply a profitable exit.
+
+Use a reviewed evidence link for each input. For manual QIB data, enter
+`definitionMetadata.denominatorShares` as a positive integer and a matching
+`definitionMetadata.comparisonBasis` that describes the category/anchor convention.
+For connector data the provider must have checked the denominator and supplied its
+venue. Older snapshots without this metadata stay ineligible for the QIB criterion.
+Missing or incomparable inputs appear as unavailable. The aggregate and sensitivity
+remain empty unless both criteria qualify. The archived Groww demand rows still lack
+verified denominators and cannot establish a complete score.
+
+Saved comparisons retain both input hashes and the evidence used. Retrieve one via
+**GET /api/v1/pugh-comparisons/{comparison_id}** or list candidate comparisons via
+**GET /api/v1/cases/{case_id}/pugh-comparisons**. Migration 0011 runs on startup.

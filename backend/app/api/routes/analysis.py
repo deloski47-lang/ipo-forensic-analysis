@@ -151,6 +151,7 @@ def create_analysis_run(
         "observations": [{
             "observationId": item.id, "indicatorCode": item.indicator_code, "signalCategory": item.signal_category,
             "segment": item.segment, "rawValueText": item.raw_value_text, "valueNumeric": item.value_numeric,
+            "definitionMetadata": json_load(item.definition_metadata_json),
             "valueText": item.value_text, "unit": item.unit, "currency": item.currency,
             "metricDefinition": item.metric_definition, "observedAt": item.observed_at,
             "publishedAt": item.published_at, "retrievedAt": item.retrieved_at,
