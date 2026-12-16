@@ -11,6 +11,56 @@ A local-first, evidence-driven research tool for analysing **Indian Mainboard IP
 - **Deterministic finance:** material calculations are reproducible, documented and tested.
 - **No unvalidated prediction claims:** scenarios are conditional calculations unless a model is validated on appropriate out-of-sample data.
 
+
+## V2 roadmap — Indian mainboard IPOs, listing-day exits
+
+**Objective.** Explain the evidence for an application and a first-day exit. Start with timestamped GMP as a benchmark. Test whether demand, market conditions and issue characteristics improve on it. Keep the probability of allotment separate from the return if allotted. Preserve the project’s ₹0, local-first and manual/offline requirements. Live providers must have documented access terms, attribution, data definitions and failure behavior.
+
+### Decision cutoffs and outputs
+
+- **Application view.** Use a cutoff before the applicable broker submission and bid/mandate deadline. Record the exact timestamp and timezone. Never use later subscription revisions, listing-morning quotes, the final offer price if still unknown, or actual listing outcomes in this view.
+- **Listing-morning view.** Use a separate cutoff before the intended exit decision. Refresh eligible quotes and market context. Use final subscription only as a dated, explicitly closed-book reference when available. It cannot pass as fresh bidding momentum.
+- **Outcome evaluation.** Record the exchange opening price separately from a practical, predeclared sell reference such as first-five-minute VWAP where available. Record price source, slippage or cost assumptions and unresolved gaps. Keep these outcomes out of predecision inputs.
+- Preserve source links, measurement and publication times, recorded/reviewed times, units, verification state and immutable report inputs. Missing data stays missing, disputed records remain visible, and a genuine zero stays zero. A single historical case tests workflow behavior. It does not validate predictive accuracy.
+
+### Build order and exit gates
+
+| Step | Scope and completion gate | Status |
+| --- | --- | --- |
+| 1.1 Offline intake | Import evidence-linked CSV observations for GMP, QIB, NII and retail. Validate units and timestamps, prevent duplicate imports and preserve review state. | Implemented |
+| 1.2 and 1.2B Acquisition | Resolve the mainboard issue, retrieve available source data, preserve per-provider results and support manual entry. Keep permission, coverage and attribution checks. Avoid treating providers that share upstream data as independent confirmation. | Implemented with partial source coverage |
+| 1.3 Data quality | Enforce decision cutoffs, units, freshness, review and denominator checks. Keep gap reasons and provenance with the analysis. Preserve snapshots as records are added. | Core checks implemented. Live timestamp and denominator coverage remain limited. |
+| 2 Listing-day indicators | Calculate GMP level, trajectory, range and percentage using the price reference known at the cutoff. Keep category demand and trajectory separate. Add verified peer pricing, offer/float and market context as usable data becomes available. | GMP and demand core implemented. Context signals remain open. |
+| 3 Cross-signal analysis | Compare aligned trends and show agreement, divergence, flat or unavailable with links to the evidence. Extend the reviewed rule set to valuation, offer structure/tradable supply and material market/company events when usable. Prove both decision views on one real IPO. | Directional core implemented. Groww archived replay passes. Broader context rules remain open. |
+| 4 Pugh matrix | Choose a recorded comparison baseline from comparable observations at the same decision stage. Use better/similar/worse/unavailable with traceable inputs, configurable weights if justified, coverage and sensitivity. Make missing criteria visible and avoid double-counting. | Pending |
+| 5 Historical validation | Collect dated mainboard IPO samples, legally sourced opening and executable exit references, and data-availability timestamps. Compare against a timestamp-matched GMP-only baseline using chronological tests, report errors, downside misses, sample counts and coverage. Check leakage and thin cohorts. | Pending |
+| 6 Optional ML | Start with simple regularized baselines for listing return or deviation from GMP. Compare held-out performance for low-GMP surprises and overhyped offerings. Publish uncertainty and abstain when coverage is poor. Ship a model only if it improves on the baseline out of sample. | Pending |
+| 7 Allotment and expected return | Estimate allotment only from appropriate category rules and valid-application/allocation evidence. Show conditional return, downside and fees separately. Combine into expected per-application value only when inputs are defensible. | Pending |
+| 8 Dashboard and release | Surface application and listing-morning views, coverage, source links, comparison context, and reports. Check real cases, offline fallback, backups and deterministic calculations before release. | Pending |
+
+The [repository implementation plan](docs/implementation-plan.md) and [approved requirements](docs/IPO_Forensic_Analysis_PRD_v1.0_APPROVED.md) retain the wider forensic requirements. The V2 order above prioritizes the listing-day workflow without marking the wider requirements complete.
+
+### Pre-Step-4 acceptance report — Groww IPO
+
+Reproduce from the backend directory with `python -m pytest -q tests/test_groww_archived_replay.py`. The test runs on an isolated SQLite database. It uses archived observations and a simulated capture/review clock, and exercises the normal evidence, identity, CSV, review, indicators, analysis and report APIs. Archived live-blog post times stand in for underlying market observation times where the archive does not expose a separate measurement time. This is a point-in-time replay with real reported values. No live production capture or historical model performance is claimed.
+
+| Decision view (IST) | Source observations | Verified report behavior |
+| --- | --- | --- |
+| 7 Nov 2025, 16:35, before the 17:00 published UPI deadline | GMP ₹5.50 at 14:37:22 → ₹5.00 at 16:30. At 15:00:29 → 15:58:07, QIB 16.32× → 22.02×, NII 12.00× → 14.15×, retail 8.55× → 9.19×. | GMP diverged from all three demand trends. QIB agreed directionally with NII and retail. The morning record is excluded and the report links the bidding evidence. |
+| 12 Nov 2025, 09:00, before listing | GMP ₹5.00 at 07:02, published at 08:04:07. | Report uses the morning quote and omits stale demand from current signals. All cross-checks are unavailable because fresh subscription momentum does not exist after the bidding window. |
+
+Sources: [NSE issue information](https://www.nseindia.in/market-data/issue-information?series=EQ&symbol=GROWW&type=Past), [offer opening advertisement](https://indiaipo.jpmorgan.com/content/dam/jpmorgan/documents/india-private-limited/billionbrains-garage-groww-opens-today-ad.pdf), [ET bidding-day archive](https://m.economictimes.com/markets/stocks/live-blog/groww-ipo-gmp-billionbrains-garage-ventures-subscription-status-price-band-share-price-listing-date-expert-review/amp_liveblog/125122024.cms), and [ET listing-morning archive](https://economictimes.indiatimes.com/markets/stocks/live-blog/groww-share-price-live-updates-groww-ipo-listing-price-gmp-date-and-time-latest-market-news-24-oct-2025/liveblog/125263293.cms).
+
+### Inputs eligible for the first Pugh baseline
+
+- **GMP level and movement.** Keep source-attributed, time-aligned quotes and normalize the latest GMP by the issue-price reference known at the decision time. Use one combined GMP criterion or keep movement as explanation to avoid counting correlated input twice. The replay verifies publication of the reported quotes, which remain unofficial.
+- **Institutional demand.** Admit QIB level or movement as a criterion only when the category basis and denominator are documented and the decision stage matches. Groww's intraday press-reported multiples are enough to exercise workflow behavior. Their snapshot denominators remain unverified and those multiples do not set the weighted baseline.
+- **NII and retail.** Use comparable category data for breadth and crowding context. Avoid making them independent positive votes for the same demand move without validation.
+- **Divergence and freshness.** Treat an aligned-window conflict as an explanation or caution. Use freshness, provenance and coverage as gates. No extra bonus for a finding already derived from scored signals.
+- **Comparable cohort.** Choose mainboard IPOs using a predeclared size/sector and market regime where available, and matching decision stage. No baseline learned from Groww alone, no mixing the two cutoffs, and no substitution of missing inputs with zero. Keep unverified valuation, float, event and market inputs unavailable until admissible.
+
+**Acceptance result.** The archived workflow passed and the report exposed the expected missing data. Automatic production coverage and predictive validation remain open. Step 4 has not been implemented.
+
 ## Start here
 
 Read the canonical documents in this order:
