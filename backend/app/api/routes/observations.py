@@ -146,3 +146,22 @@ def observation_quality(
         raise HTTPException(422, "Use a current or past timestamp with a timezone.")
     rows = list(db.scalars(select(MarketObservation).where(MarketObservation.case_id == case.id)))
     return assess(rows, cutoff)
+
+
+@router.get("/cases/{case_id}/observations/listing-indicators")
+def listing_indicators(
+    case_id: str,
+    information_cutoff_at: datetime | None = Query(None, alias="informationCutoffAt"),
+    db: Session = Depends(get_db),
+):
+    from app.acquisition.listing_indicators import calculate
+    from app.models import IpoIssue
+
+    case = get_case(db, case_id)
+    now = datetime.now(timezone.utc)
+    cutoff = information_cutoff_at or now
+    if cutoff.tzinfo is None or cutoff > now:
+        raise HTTPException(422, "Use a current or past timestamp with a timezone.")
+    issue = db.get(IpoIssue, case.issue_id) if case.issue_id and case.identity_status == "confirmed" else None
+    rows = list(db.scalars(select(MarketObservation).where(MarketObservation.case_id == case.id)))
+    return calculate(rows, cutoff, issue)

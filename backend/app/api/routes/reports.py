@@ -125,9 +125,41 @@ def create_report(case_id: str, payload: CreateReportRequest, db: Session = Depe
             "bodyMarkdown": "\n\n".join(f"**{finding.title}**\n\n{finding.explanation}\n\n*Limitation:* {finding.limitation_note or 'None recorded.'}" for finding in findings),
             "relatedEvidenceIds": [], "relatedResultIds": [result.id for result in results],
             "relatedFindingIds": [finding.id for finding in findings],
-            "statusNote": "Only the enabled gross-scenario formula ran. Financial quality, valuation, demand, GMP trend, cross-signal checks and net returns were not calculated.",
+            "statusNote": "This section covers the limits of financial analysis and scenario arithmetic.",
         },
     ]
+    indicators = snapshot_input.get("listingIndicators")
+    if indicators:
+        lines, evidence_ids = [], set()
+        for signal in indicators["signals"]:
+            latest = signal["latest"]
+            label = signal["signalCategory"].replace("subscription_", "").upper()
+            if latest is None:
+                lines.append(f"**{label}** — no eligible observation at the cutoff.")
+                continue
+            line = f"**{label}** — {latest['value']} {signal['unit']} at {latest['observedAt']}."
+            evidence_ids.update(latest["evidenceIds"])
+            if trend := signal["trend"]:
+                line += f" Change from {trend['previousObservedAt']}: {trend['absoluteChange']} {signal['unit']}."
+                trend_ids = set(trend["observationIds"])
+                evidence_ids.update(
+                    row["evidenceId"] for row in snapshot_input["listingSignalQuality"]["observations"]
+                    if row["observationId"] in trend_ids
+                )
+            else:
+                line += " Comparable trend unavailable."
+            lines.append(line)
+        if implied := indicators["gmpImpliedPremium"]:
+            lines.append(f"**GMP-implied premium** — {implied['percent']}% of the upper price band "
+                         f"(₹{implied['referencePrice']}).")
+        sections.append({
+            "sectionCode": "listing_indicators",
+            "heading": "Listing-day indicators",
+            "bodyMarkdown": "\n\n".join(lines),
+            "relatedEvidenceIds": sorted(evidence_ids),
+            "relatedResultIds": [], "relatedFindingIds": [],
+            "statusNote": "Point-in-time readings and historical changes. No listing price forecast.",
+        })
     warnings = [
         "This report is based on a partial analysis run.",
         "Provider coverage is limited. Verify each source and supplement missing data manually.",

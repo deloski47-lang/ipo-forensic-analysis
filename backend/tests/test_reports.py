@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -15,19 +15,60 @@ def test_report_snapshot_and_offline_exports(local_data_dir: Path) -> None:
         ).json()
         client.post(
             f"/api/v1/cases/{case['caseId']}/evidence/{evidence['evidenceId']}/review",
-            json={"action": "verify", "rationale": "Reviewed against the source document."},
+            json={
+                "action": "verify",
+                "rationale": "Reviewed against the source document.",
+            },
         )
         confirmed = client.post(
             f"/api/v1/cases/{case['caseId']}/identity/confirm",
             json={
-                "manualIssue": {"issuerLegalName": "Acme Limited", "displayName": "Acme IPO", "marketSegment": "MAINBOARD"},
+                "manualIssue": {
+                    "issuerLegalName": "Acme Limited",
+                    "displayName": "Acme IPO",
+                    "marketSegment": "MAINBOARD",
+                    "priceBandHigh": "200",
+                },
                 "identityEvidenceIds": [evidence["evidenceId"]],
             },
         )
         assert confirmed.status_code == 200, confirmed.text
+        observations = f"/api/v1/cases/{case['caseId']}/observations"
+        quote = client.post(
+            observations,
+            json={
+                "indicatorCode": "GMP-01",
+                "signalCategory": "gmp",
+                "rawValueText": "20",
+                "valueNumeric": "20",
+                "unit": "INR/share",
+                "currency": "INR",
+                "metricDefinition": "Unofficial quote",
+                "evidenceId": evidence["evidenceId"],
+                "observedAt": (
+                    datetime.now(timezone.utc) - timedelta(minutes=15)
+                ).isoformat(),
+            },
+        )
+        assert quote.status_code == 201, quote.text
+        quote_id = quote.json()["observationId"]
+        assert client.post(
+            f"{observations}/{quote_id}/review", json={"action": "accept"}
+        ).is_success
+        assert (
+            client.get(observations + "/listing-indicators").json()[
+                "gmpImpliedPremium"
+            ]["percent"]
+            == "10"
+        )
         scenario = client.post(
             f"/api/v1/cases/{case['caseId']}/scenarios",
-            json={"label": "Base", "entryPrice": "100", "exitPrice": "120", "quantity": 5},
+            json={
+                "label": "Base",
+                "entryPrice": "100",
+                "exitPrice": "120",
+                "quantity": 5,
+            },
         )
         assert scenario.status_code == 201
         run = client.post(
@@ -42,7 +83,17 @@ def test_report_snapshot_and_offline_exports(local_data_dir: Path) -> None:
         assert created.status_code == 201, created.text
         report = created.json()
         assert len(report["reportSnapshotHash"]) == 64
-        assert any(section["sectionCode"] == "scenario_results" for section in report["sections"])
+        assert any(
+            section["sectionCode"] == "scenario_results"
+            for section in report["sections"]
+        )
+
+        signal_section = next(
+            s for s in report["sections"] if s["sectionCode"] == "listing_indicators"
+        )
+        assert "20 INR/share" in signal_section["bodyMarkdown"]
+        assert "10%" in signal_section["bodyMarkdown"]
+        assert evidence["evidenceId"] in signal_section["relatedEvidenceIds"]
 
         html_artifact = client.post(
             f"/api/v1/cases/{case['caseId']}/reports/{report['reportId']}/exports",

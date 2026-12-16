@@ -125,3 +125,11 @@ multiple for subscription. Provider timestamps kept only as metadata remain unve
 Initial freshness limits are 24 hours for GMP and 48 hours for category subscription,
 relative to the requested cutoff. These are conservative defaults and are not backtested.
 Analysis snapshots retain the quality decisions alongside the raw evidence.
+
+## V2 Step 2 — listing-day indicators
+
+Use GET /api/v1/cases/{case_id}/observations/listing-indicators in the local API docs. Supply informationCutoffAt with a UTC offset for a historical view, or omit it for the current view. New scenario analysis runs persist the indicator output and reports render it from the saved snapshot.
+
+The engine uses eligible Step 1.3 inputs for GMP (GMP-01) and QIB/NII/retail (DEM-01/02/03), with GMP range and change (GMP-03), category movements (DEM-05), and GMP as a percentage of the confirmed upper issue price band (GMP-06). Movements require distinct timestamps from one comparable series. A series uses the same evidence and metric definition, or matching publisher and comparisonBasis metadata for separate evidence items. Use comparisonBasis only when the methodology and subscription denominator match. Category relative change is undefined from zero. Hourly rates require intervals of at least one minute. Three comparable timestamps allow change in hourly rate. No input values are averaged across providers.
+
+A missing indication remains blank, including where source quote times or category denominators are unchecked. Market and sector trends, peer listing data, valuation, live float and price forecasts require separate inputs or later work.
