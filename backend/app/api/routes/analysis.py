@@ -219,7 +219,7 @@ def create_analysis_run(
         id=str(uuid4()), analysis_run_id=run.id, rule_code="DATA-01", rule_version="data-coverage-v1",
         finding_type="coverage_gap", severity="high" if not accepted_facts else "medium", status="unresolved",
         title="Full IPO analysis is not yet available",
-        explanation=f"This partial run calculated {len(scenarios)} user-defined gross scenario return(s). Listing-day indicators are recorded in the input snapshot where eligible data was available. Issuer valuation and cross-signal conclusions are outside this run. Accepted facts: {len(accepted_facts)}; accepted observations: {len(accepted_observations)}.",
+        explanation=f"This partial run calculated {len(scenarios)} user-defined gross scenario return(s). Listing-day indicators are recorded in the input snapshot where eligible data was available. The snapshot also records directional cross-signal checks. Issuer valuation is outside this run. Accepted facts: {len(accepted_facts)}; accepted observations: {len(accepted_observations)}.",
         limitation_note="Provider coverage is limited. Missing information is not treated as zero, and this finding is not an investment recommendation.",
         related_indicator_codes_json=json.dumps(["RISK-03", "DATA-01"]),
         input_fact_ids_json=json.dumps([item.id for item in accepted_facts]),

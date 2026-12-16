@@ -160,6 +160,25 @@ def create_report(case_id: str, payload: CreateReportRequest, db: Session = Depe
             "relatedResultIds": [], "relatedFindingIds": [],
             "statusNote": "Point-in-time readings and historical changes. No listing price forecast.",
         })
+    if indicators and (cross_signals := indicators.get("crossSignals")):
+        findings = cross_signals["findings"]
+        observation_ids = {
+            observation_id for finding in findings for item in finding["inputs"]
+            for observation_id in item["observationIds"]
+        }
+        sections.append({
+            "sectionCode": "cross_signals",
+            "heading": "Cross-signal checks",
+            "bodyMarkdown": "\n\n".join(
+                f"**{finding['status'].capitalize()}** — {finding['message']}" for finding in findings
+            ),
+            "relatedEvidenceIds": sorted({
+                row["evidenceId"] for row in snapshot_input["listingSignalQuality"]["observations"]
+                if row["observationId"] in observation_ids
+            }),
+            "relatedResultIds": [], "relatedFindingIds": [],
+            "statusNote": "Direction checks use comparable time windows. They do not establish a cause or forecast.",
+        })
     warnings = [
         "This report is based on a partial analysis run.",
         "Provider coverage is limited. Verify each source and supplement missing data manually.",

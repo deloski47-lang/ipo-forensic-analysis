@@ -53,6 +53,8 @@ def test_listing_indicators_preserve_cutoff_and_comparability(local_data_dir):
         assert gmp["latest"]["value"] == "0"
         assert gmp["trend"]["absoluteChange"] == "4"
         assert qib["trend"]["relativeChangePercent"] is None
+        assert response["crossSignals"]["findings"][0]["status"] == "aligned"
+        assert response["crossSignals"]["findings"][1]["status"] == "unavailable"
         assert nii["latest"] is None and retail["latest"] is None
         assert response["gmpImpliedPremium"] is None
 

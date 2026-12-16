@@ -5,6 +5,7 @@ from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal, InvalidOperation, localcontext
 
+from app.acquisition.cross_signals import evaluate
 from app.acquisition.quality import SIGNALS, assess, timestamp
 from app.models import IpoIssue, MarketObservation
 
@@ -160,6 +161,7 @@ def calculate(
         "version": "listing-indicators-v1",
         "informationCutoffAt": cutoff.isoformat(),
         "signals": signals,
+        "crossSignals": evaluate(signals),
         "gmpImpliedPremium": implied,
         "qualitySummary": quality["signals"],
     }
