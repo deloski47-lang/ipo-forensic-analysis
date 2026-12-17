@@ -169,11 +169,11 @@ def test_groww_archived_replay(local_data_dir, monkeypatch):
             sections = {
                 section["sectionCode"]: section for section in report["sections"]
             }
-            return check.json(), sections
+            return check.json(), sections, run["analysisRunId"]
 
-        apply, apply_sections = replay(APPLICATION_VIEW)
+        apply, apply_sections, apply_id = replay(APPLICATION_VIEW)
         current = datetime.fromisoformat(LISTING_VIEW)
-        morning, morning_sections = replay(LISTING_VIEW)
+        morning, morning_sections, morning_id = replay(LISTING_VIEW)
         assert [signal["latest"]["value"] for signal in apply["signals"]] == [
             "5",
             "22.02",
@@ -211,3 +211,59 @@ def test_groww_archived_replay(local_data_dir, monkeypatch):
             "no eligible observation"
             in morning_sections["listing_indicators"]["bodyMarkdown"]
         )
+
+        current = datetime.fromisoformat("2025-11-12T12:01:00+05:30")
+        outcome_evidence = cite(
+            "Reuters NSE opening and IPO issue price",
+            "https://www.reuters.com/world/india/growws-parent-lists-12-premium-after-754-million-india-ipo-2025-11-12/",
+            "NSE opening ₹112 and issue price ₹100. Listing at 10:00 IST is also reported in the ET listing live blog.",
+        )
+        outcome = post(
+            path + "/listing-outcomes",
+            {
+                "evidenceId": outcome_evidence,
+                "exchange": "NSE",
+                "exitReference": "opening",
+                "issuePrice": "100",
+                "exitPrice": "112",
+                "openingAt": "2025-11-12T10:00:00+05:30",
+                "publishedAt": "2025-11-12T12:00:28+05:30",
+            },
+        )
+        assert client.get(path + "/listing-outcomes").json()["items"] == [outcome]
+        for stage, run_id, deadline, deadline_source in (
+            ("application", apply_id, "2025-11-07T17:00:00+05:30", terms),
+            ("listing_morning", morning_id, "2025-11-12T10:00:00+05:30", listing),
+        ):
+            request = {
+                "label": f"Groww archived NSE opening: {stage}",
+                "stage": stage,
+                "timelineMode": "archived_replay",
+                "exchange": "NSE",
+                "exitReference": "opening",
+                "holdoutStartDate": "2025-11-12",
+                "cohortDescription": "One archived workflow check; no fitted Pugh calibration.",
+                "samples": [
+                    {
+                        "analysisRunId": run_id,
+                        "outcomeId": outcome["outcomeId"],
+                        "decision": {
+                            "decisionDeadlineAt": deadline,
+                            "evidenceId": deadline_source,
+                        },
+                    }
+                ],
+            }
+            report = post("/api/v1/listing-backtests", request)
+            assert report["status"] == "gmp_only"
+            assert report["coverage"]["holdoutWithBothForecasts"] == 0
+            assert report["gmpAllEligibleHoldout"]["meanAbsoluteErrorPp"] == "7.0000"
+            assert report["cases"][0]["actualNetPercent"] == "12.0000"
+            assert report["cases"][0]["forecastNetPercent"] == {"gmp": "5.0000"}
+            saved = client.get("/api/v1/listing-backtests/" + report["backtestId"])
+            assert saved.json() == report
+            mismatch = client.post(
+                "/api/v1/listing-backtests", json={**request, "exchange": "BSE"}
+            )
+            assert mismatch.status_code == 422
+        assert len(client.get("/api/v1/listing-backtests").json()["items"]) == 2

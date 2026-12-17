@@ -32,6 +32,7 @@ SUPPORTED_REVISIONS = {
     "0009_restore_validations",
     "0010_acquisition",
     "0011_pugh_comparisons",
+    "0012_listing_backtests",
 }
 
 

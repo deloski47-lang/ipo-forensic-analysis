@@ -1,6 +1,7 @@
 from app.api.routes.acquisition import router as acquisition_router
 from fastapi import APIRouter
 from app.api.routes.pugh import router as pugh_router
+from app.api.routes.backtests import router as backtests_router
 
 from app.api.routes.signal_import import router as import_router
 from app.api.routes.cases import router as cases_router
@@ -28,3 +29,4 @@ api_router.include_router(backups_router, tags=["local data backup and restore"]
 api_router.include_router(import_router, tags=["listing signal import"])
 api_router.include_router(acquisition_router, tags=["source acquisition"])
 api_router.include_router(pugh_router, tags=["Pugh matrix"])
+api_router.include_router(backtests_router)
